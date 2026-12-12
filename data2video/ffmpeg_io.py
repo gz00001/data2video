@@ -32,8 +32,11 @@ def ffmpeg_exe() -> str:
         raise RuntimeError("ffmpeg not found. Install it or `pip install imageio-ffmpeg`.") from e
 
 
+# Every child stream is set explicitly: a windowed (no console) build has no
+# standard handles to pass on, and Windows refuses to start the child otherwise.
 def _run(args, **kw):
-    return subprocess.run([ffmpeg_exe(), *args], capture_output=True, creationflags=_NO_WINDOW, **kw)
+    return subprocess.run([ffmpeg_exe(), *args], stdin=subprocess.DEVNULL, capture_output=True,
+                          creationflags=_NO_WINDOW, **kw)
 
 
 @functools.lru_cache(maxsize=1)
@@ -112,11 +115,12 @@ def codec_args(fmt_key: str, quality: str, fps: int) -> list[str]:
 
 
 # Bitrates YouTube serves (kbps, 24-30 fps). Published figures put 1080p VP9/AV1
-# at roughly 2.5-5 Mbps and 4K at 15-25 Mbps; data videos are as complex as
-# content gets, so they hit these ceilings. "worst" is the low end of each range.
+# at roughly 2.5-5 Mbps, 4K at 15-25 Mbps and 8K AV1 at 20-50 Mbps; data videos
+# are as complex as content gets, so they hit these ceilings. "worst" is the low
+# end of each range.
 YOUTUBE_KBPS = {
-    "worst":   [(480, 700), (720, 1300), (1080, 2500), (1440, 7000), (2160, 15000)],
-    "typical": [(480, 1100), (720, 2000), (1080, 4000), (1440, 10000), (2160, 20000)],
+    "worst":   [(480, 700), (720, 1300), (1080, 2500), (1440, 7000), (2160, 15000), (4320, 20000)],
+    "typical": [(480, 1100), (720, 2000), (1080, 4000), (1440, 10000), (2160, 20000), (4320, 35000)],
 }
 
 
@@ -150,7 +154,8 @@ class Writer:
         cmd = [ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error",
                "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{width}x{height}", "-r", str(fps),
                *COLOR_TAGS, "-i", "-", *args, path]
-        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=self._err, creationflags=_NO_WINDOW)
+        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=self._err,
+                                  creationflags=_NO_WINDOW)
 
     def write(self, Y, U, V):
         try:
@@ -192,7 +197,7 @@ class Reader:
         vf = ["-vf", f"scale={width}:{height}:flags=bicubic"] if scale else []
         cmd = [ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-i", path, "-map", "0:v:0",
                "-fps_mode", "passthrough", *vf, "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"]
-        self.p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=self._err,
+        self.p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=self._err,
                                   creationflags=_NO_WINDOW, bufsize=self.frame_bytes)
 
     def __iter__(self):

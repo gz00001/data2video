@@ -43,13 +43,13 @@ Frames are 8-bit YUV 4:2:0, limited range (luma 16 to 235), tagged BT.709. Width
 | 2 | version (1) |
 | 3 | bits 0–1: luma bits per block (1–3; 0 = raw mode); bit 2: color |
 | 4 | block size in pixels |
-| 5–7 | width (12 bits) then height (12 bits) |
+| 5–7 | low 12 bits of the width, then low 12 bits of the height |
 | 8–10 | frame number |
 | 11–14 | *cw_total* |
 | 15 | *nsym* |
 | 16–17 | *cw_per_seg* |
 | 18 | frames per second |
-| 19 | reserved (0) |
+| 19 | bits 0–1: width bits 12–13; bits 2–3: height bits 12–13 (so up to 16382 × 16382, e.g. 8K) |
 
 Because the cells scale with the frame width, the header can be read at any resolution.
 

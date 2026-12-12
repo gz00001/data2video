@@ -55,7 +55,7 @@ Two things stand out:
 | Setting | What it does |
 |---|---|
 | Format | MP4 · H.264 (YouTube's recommended upload), MP4 · H.265, WebM · VP9, MP4 · AV1, MKV · FFV1 (lossless), MOV · ProRes 422 HQ |
-| Resolution | 480p to 4K |
+| Resolution | 480p to 8K |
 | Frame rate | 6 to 60 fps |
 | Upload quality | How much detail the uploaded file keeps (Maximum, High, Standard) |
 | Block size | Pixels per data block, 1 to 16. Bigger survives compression better |
@@ -67,7 +67,18 @@ Two things stand out:
 
 The **Lossless archive** preset stores a raw byte in every pixel with FFV1 and comes out about 90% efficient. Any lossy re-encode destroys it, so it's for local storage, not YouTube.
 
-## Install and run
+## Download
+
+**Windows:** grab `Data2Video.exe` from the [latest release](https://github.com/gz00001/data2video/releases/latest) and double-click it. Nothing else to install; Python and ffmpeg are inside. It takes a few seconds to open while it unpacks.
+
+The exe isn't code-signed yet, so Windows may stop it:
+
+- **"Windows protected your PC"** (SmartScreen): click **More info**, then **Run anyway**.
+- **Blocked by Smart App Control** (on by default on some new Windows 11 PCs): Smart App Control doesn't allow unsigned apps and has no override, so use the source version below instead. `Data2Video.bat` runs the app through Python, which is signed.
+
+Each release's exe is built and tested on a clean Windows machine by [GitHub Actions](.github/workflows/release.yml): it has to encode and decode a file inside the packaged app before it's published.
+
+## Run from source
 
 Needs Python 3.10 or newer. ffmpeg comes bundled through `imageio-ffmpeg`; a system ffmpeg on your PATH is used instead if there is one.
 
@@ -91,6 +102,15 @@ python -m data2video info --preset lossless --file report.pdf
 ```
 
 Tests: `python -m pytest tests`
+
+Build the exe yourself:
+
+```
+.venv\Scripts\pip install pyinstaller
+.venv\Scripts\python packaging\build_exe.py
+```
+
+It lands in `dist\Data2Video.exe`. `Data2Video.exe --selftest result.json` runs a small encode and decode inside the packaged app and writes the outcome to `result.json`.
 
 ## How it works
 

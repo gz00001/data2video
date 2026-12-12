@@ -154,3 +154,12 @@ def test_not_a_data_video(tmp):
     _ffmpeg("-f", "lavfi", "-i", "testsrc=size=640x360:rate=10:duration=1", "-pix_fmt", "yuv420p", out)
     with pytest.raises(ValueError):
         decode_video(out)
+
+
+def test_8k_header_and_frame():
+    lay = Layout(Settings(width=7680, height=4320, block=16, luma_bits=2))
+    payload = RNG.integers(0, 256, lay.capacity, dtype=np.uint8)
+    Y, U, V = lay.render(payload, 9, lay.pack_header(9, 77, 4))
+    h = read_header(Y)
+    assert (h.width, h.height, h.frame) == (7680, 4320, 9)
+    assert (lay.read_payload(Y, U, V, 9) == payload).all()

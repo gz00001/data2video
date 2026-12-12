@@ -79,8 +79,9 @@ QScrollBar::handle:vertical {{ background: {LINE_HI}; border-radius: 4px; min-he
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
 """
 
-RESOLUTIONS = [(854, 480), (1280, 720), (1920, 1080), (2560, 1440), (3840, 2160)]
-RES_LABEL = {480: "480p", 720: "720p", 1080: "1080p (Full HD)", 1440: "1440p (2K)", 2160: "2160p (4K)"}
+RESOLUTIONS = [(854, 480), (1280, 720), (1920, 1080), (2560, 1440), (3840, 2160), (7680, 4320)]
+RES_LABEL = {480: "480p", 720: "720p", 1080: "1080p (Full HD)", 1440: "1440p (2K)", 2160: "2160p (4K)",
+             4320: "4320p (8K)"}
 FPS = [6, 10, 12, 15, 24, 25, 30, 50, 60]
 LEVELS = [1, 2, 3, 8]  # luma bits per slider position
 
@@ -101,7 +102,8 @@ def duration(sec: float) -> str:
 
 def reveal(path: str):
     if sys.platform == "win32":
-        subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+        subprocess.Popen(["explorer", "/select,", os.path.normpath(path)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif sys.platform == "darwin":
         subprocess.Popen(["open", "-R", path])
     else:
@@ -1137,11 +1139,13 @@ class DecodePage(QtWidgets.QWidget):
 
 
 # ---------------------------------------------------------------------- window
-def app_icon() -> QtGui.QIcon:
-    pm = QtGui.QPixmap(64, 64)
-    pm.fill(Qt.transparent)
-    p = QtGui.QPainter(pm)
+def icon_image(size: int = 64) -> QtGui.QImage:
+    """The app icon: a 4 x 4 grid of data blocks. Drawn on a 64-unit grid."""
+    img = QtGui.QImage(size, size, QtGui.QImage.Format_ARGB32)
+    img.fill(Qt.transparent)
+    p = QtGui.QPainter(img)
     p.setRenderHint(QtGui.QPainter.Antialiasing)
+    p.scale(size / 64, size / 64)
     p.setBrush(QtGui.QColor(CARD))
     p.setPen(Qt.NoPen)
     p.drawRoundedRect(QtCore.QRectF(2, 2, 60, 60), 14, 14)
@@ -1152,7 +1156,14 @@ def app_icon() -> QtGui.QIcon:
             p.setBrush(QtGui.QColor(ACCENT if on else OVER))
             p.drawRoundedRect(QtCore.QRectF(12 + c * 10.5, 12 + r * 10.5, 8.5, 8.5), 2, 2)
     p.end()
-    return QtGui.QIcon(pm)
+    return img
+
+
+def app_icon() -> QtGui.QIcon:
+    icon = QtGui.QIcon()
+    for size in (16, 32, 48, 64, 128, 256):
+        icon.addPixmap(QtGui.QPixmap.fromImage(icon_image(size)))
+    return icon
 
 
 class Window(QtWidgets.QMainWindow):

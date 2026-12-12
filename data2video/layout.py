@@ -42,6 +42,8 @@ Y_LO, Y_HI = 16, 235  # video ("limited") range, untouched by any player or enco
 UV_MID = 128
 CHROMA_DELTA = 64     # color bits sit at 128 +/- this
 
+MAX_DIM = 16382  # 14 bits per side: 12 in bytes 5-7 of the header, 2 more in byte 19
+
 _hdr_rs = reedsolo.RSCodec(HDR_PARITY)
 
 
@@ -103,8 +105,8 @@ class Layout:
         W, H, B = s.width, s.height, s.block
         if W % 2 or H % 2:
             raise ValueError("width and height must be even")
-        if not 1 <= W <= 4094 or not 1 <= H <= 4094:
-            raise ValueError("resolution must be at most 4094 x 4094")
+        if not 1 <= W <= MAX_DIM or not 1 <= H <= MAX_DIM:
+            raise ValueError(f"resolution must be at most {MAX_DIM} x {MAX_DIM}")
         if not 1 <= B <= 64:
             raise ValueError("block size must be 1 to 64 pixels")
         if s.luma_bits not in (1, 2, 3, 8):
@@ -181,12 +183,13 @@ class Layout:
         b[2] = VERSION
         b[3] = (0 if s.luma_bits == 8 else s.luma_bits) | (4 if s.color else 0)
         b[4] = s.block
-        b[5:8] = ((s.width << 12) | s.height).to_bytes(3, "big")
+        b[5:8] = (((s.width & 0xFFF) << 12) | (s.height & 0xFFF)).to_bytes(3, "big")
         b[8:11] = frame.to_bytes(3, "big")
         b[11:15] = total_cw.to_bytes(4, "big")
         b[15] = s.nsym
         b[16:18] = cw_per_seg.to_bytes(2, "big")
         b[18] = s.fps & 0xFF
+        b[19] = (s.width >> 12) | ((s.height >> 12) << 2)  # high bits, so 8K fits
         coded = bytes(_hdr_rs.encode(bytes(b)))
         return np.unpackbits(np.frombuffer(coded, dtype=np.uint8))
 
@@ -308,8 +311,8 @@ def read_header(Y: np.ndarray):
     if data[4] == 0:
         return None
     return FrameHeader(
-        width=wh >> 12,
-        height=wh & 0xFFF,
+        width=(wh >> 12) | ((data[19] & 3) << 12),
+        height=(wh & 0xFFF) | (((data[19] >> 2) & 3) << 12),
         fps=data[18],
         block=data[4],
         luma_bits=lb,
