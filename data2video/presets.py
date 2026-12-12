@@ -16,14 +16,21 @@ PRESETS = {
     ),
     "yt-4k": (
         "YouTube 4K (full-quality download)",
-        "About 410 KB of file per second, the most YouTube can carry. Needs the 4K stream back, "
-        "which Studio's download button doesn't give.",
+        "About 410 KB of file per second. Needs the 4K stream back, which Studio's download button doesn't give.",
         Settings(3840, 2160, 15, 8, 2, False, 32, 30, "mp4-h264", "high", "zlib"),
     ),
     "yt-4k-dense": (
         "YouTube 4K, denser",
         "About 1.5x the 4K data rate, but uses more of the repair budget. Test before trusting it.",
         Settings(3840, 2160, 15, 8, 3, False, 48, 30, "mp4-h264", "high", "zlib"),
+    ),
+    "yt-8k": (
+        "YouTube 8K (full-quality download)",
+        "About 510 KB of file per second, the most of the YouTube presets. Runs at 5 frames a second "
+        "with extra repair data, since 8K breaks down at higher frame rates. YouTube doesn't publish its "
+        "8K bitrates, so this is checked against an estimate. Needs the 8K stream back, which Studio's "
+        "download button doesn't give.",
+        Settings(7680, 4320, 5, 8, 2, False, 48, 30, "mp4-h264", "high", "zlib"),
     ),
     "lossless": (
         "Lossless archive (not for YouTube)",

@@ -82,7 +82,7 @@ QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
 RESOLUTIONS = [(854, 480), (1280, 720), (1920, 1080), (2560, 1440), (3840, 2160), (7680, 4320)]
 RES_LABEL = {480: "480p", 720: "720p", 1080: "1080p (Full HD)", 1440: "1440p (2K)", 2160: "2160p (4K)",
              4320: "4320p (8K)"}
-FPS = [6, 10, 12, 15, 24, 25, 30, 50, 60]
+FPS = [5, 6, 10, 12, 15, 24, 25, 30, 50, 60]
 LEVELS = [1, 2, 3, 8]  # luma bits per slider position
 
 
@@ -454,10 +454,20 @@ class EncodePage(QtWidgets.QWidget):
         left.addWidget(ec)
         left.addStretch(1)
 
-        # ---- right: summary
-        right = QtWidgets.QVBoxLayout()
+        # ---- right: summary (scrolls on small screens; Create stays pinned below)
+        right_col = QtWidgets.QVBoxLayout()
+        right_col.setSpacing(14)
+        outer.addLayout(right_col, 9)
+        rscroll = QtWidgets.QScrollArea()
+        rscroll.setWidgetResizable(True)
+        rscroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        rbody = QtWidgets.QWidget()
+        rbody.setObjectName("scrollBody")
+        right = QtWidgets.QVBoxLayout(rbody)
+        right.setContentsMargins(0, 0, 0, 0)
         right.setSpacing(14)
-        outer.addLayout(right, 9)
+        rscroll.setWidget(rbody)
+        right_col.addWidget(rscroll, 1)
 
         sc = card()
         sl = QtWidgets.QVBoxLayout(sc)
@@ -544,7 +554,7 @@ class EncodePage(QtWidgets.QWidget):
         self.go = QtWidgets.QPushButton("Create video")
         self.go.setObjectName("primary")
         self.go.clicked.connect(self.run_encode)
-        right.addWidget(self.go)
+        right_col.addWidget(self.go)
         pr = QtWidgets.QHBoxLayout()
         self.prog = QtWidgets.QProgressBar()
         self.prog.setTextVisible(False)
@@ -554,7 +564,7 @@ class EncodePage(QtWidgets.QWidget):
         self.cancel_btn.clicked.connect(self.cancel)
         pr.addWidget(self.prog, 1)
         pr.addWidget(self.cancel_btn)
-        right.addLayout(pr)
+        right_col.addLayout(pr)
         sr = QtWidgets.QHBoxLayout()
         self.status = muted("Choose a file to begin.")
         self.reveal_btn = QtWidgets.QPushButton("Show in folder")
@@ -562,7 +572,7 @@ class EncodePage(QtWidgets.QWidget):
         self.reveal_btn.clicked.connect(lambda: reveal(self.last_output))
         sr.addWidget(self.status, 1)
         sr.addWidget(self.reveal_btn)
-        right.addLayout(sr)
+        right_col.addLayout(sr)
         self.prog.hide()
         self.cancel_btn.hide()
         self.reveal_btn.hide()
@@ -1171,8 +1181,10 @@ class Window(QtWidgets.QMainWindow):
         super().__init__()
         self.setWindowTitle("Data2Video")
         self.setWindowIcon(app_icon())
-        self.resize(1200, 860)
-        self.setMinimumSize(980, 680)
+        self.setMinimumSize(900, 600)
+        screen = QtGui.QGuiApplication.primaryScreen()
+        avail = screen.availableGeometry() if screen else QtCore.QRect(0, 0, 1280, 900)
+        self.resize(min(1200, avail.width() - 40), min(860, avail.height() - 60))
         root = QtWidgets.QWidget()
         root.setObjectName("root")
         self.setCentralWidget(root)

@@ -19,13 +19,13 @@ A rebuild of [bfaure/Data2Video](https://github.com/bfaure/Data2Video), which tu
 
 YouTube Studio only lets you download your own uploads at [720p or 360p](https://support.google.com/youtube/answer/56100). A video uploaded at 4K and downloaded at 720p has lost most of its blocks, and the 720p copy doesn't have the bitrate to carry 4K's data anyway. So the default preset uploads at 720p, which is what comes back.
 
-If you have a way to get the full-resolution stream back, the 1080p and 4K presets carry 2× and 14× as much data per second.
+If you have a way to get the full-resolution stream back, the 1080p, 4K and 8K presets carry 2×, 14× and 17× as much data per second.
 
 The decoder doesn't care how the video got to it: each frame carries its own number and the settings it was made with. A copy at a different resolution is scaled back before reading, and missing or repeated frames are handled by the repair data.
 
 ## What survives YouTube
 
-YouTube re-encodes every upload and caps the bitrate it serves: published figures put 1080p at roughly 2.5 to 5 Mbps and 4K at 15 to 25 Mbps ([YouTube's upload guide](https://support.google.com/youtube/answer/1722171), [Bitmovin's measurements](https://bitmovin.com/av1-4k-video-sd-bitrates/)). A frame full of random blocks is about as hard to compress as video gets, so the cap, not the resolution, is what limits how much data fits.
+YouTube re-encodes every upload and caps the bitrate it serves: published figures put 1080p at roughly 2.5 to 5 Mbps and 4K at 15 to 25 Mbps ([YouTube's upload guide](https://support.google.com/youtube/answer/1722171), [Bitmovin's measurements](https://bitmovin.com/av1-4k-video-sd-bitrates/)). YouTube doesn't publish what it serves at 8K, which it streams only in AV1; third-party estimates run from about 20 to 50 Mbps, so the test assumes 20. A frame full of random blocks is about as hard to compress as video gets, so the cap, not the resolution, is what limits how much data fits.
 
 The survival test stands in for YouTube with H.264 squeezed under the low end of those caps. YouTube's own VP9 and AV1 encoders are more efficient than that, so passing here is on the safe side. These are measured results (repair data 32 bytes per 255):
 
@@ -44,10 +44,17 @@ The survival test stands in for YouTube with H.264 squeezed under the low end of
 | 4K, 15 Mbps | 8 px | 4 | no | 24 | 662 KB/s | **fails** |
 | 4K, 15 Mbps | 8 px | 4 | yes | 15 | 828 KB/s | **fails** |
 | 4K, 15 Mbps | 6 px | 4 | no | 15 | 737 KB/s | **fails** |
+| 8K, 20 Mbps | 16 px | 4 | no | 15 | 414 KB/s | **fails** |
+| 8K, 20 Mbps | 16 px | 8 | no | 15 | 621 KB/s | **fails** |
+| 8K, 20 Mbps | 16 px | 4 | no | 20 | 552 KB/s | **fails** |
+| 8K, 20 Mbps | 12 px | 4 | no | 10 | 491 KB/s | **fails** |
+| 8K, 20 Mbps | 8 px | 4 | no | 5 | 553 KB/s | passes, but used 44% |
+| 8K, 20 Mbps | 8 px | 4 | no | 4 | 442 KB/s | passes, 19% |
+| 8K, 20 Mbps, repair data 48 | 8 px | 4 | no | 5 | 513 KB/s | passes, 29% (the 8K preset) |
 
 Two things stand out:
 
-- **Lower frame rates beat smaller blocks.** YouTube's ceiling is per second, so fewer frames per second means more bits for each frame. Every 30 fps setting with small blocks failed. Frame rate is a dropdown for this reason.
+- **Lower frame rates beat smaller blocks.** YouTube's ceiling is per second, so fewer frames per second means more bits for each frame. Every 30 fps setting with small blocks failed, and 8K only survived at 4 or 5 frames a second. Frame rate is a dropdown for this reason.
 - **Color doesn't pay.** In theory color adds bits to every block. In practice, video stores color at a quarter of the brightness resolution (4:2:0) and compresses it harder, so the color bits cost more of YouTube's bitrate than they carry. Extra brightness levels doubled throughput where color failed outright. Color is still there as a checkbox, and works fine with lossless formats.
 
 ## Settings
@@ -56,7 +63,7 @@ Two things stand out:
 |---|---|
 | Format | MP4 · H.264 (YouTube's recommended upload), MP4 · H.265, WebM · VP9, MP4 · AV1, MKV · FFV1 (lossless), MOV · ProRes 422 HQ |
 | Resolution | 480p to 8K |
-| Frame rate | 6 to 60 fps |
+| Frame rate | 5 to 60 fps |
 | Upload quality | How much detail the uploaded file keeps (Maximum, High, Standard) |
 | Block size | Pixels per data block, 1 to 16. Bigger survives compression better |
 | Brightness levels | 2, 4 or 8 gray levels per block (1, 2 or 3 bits), or raw bytes for lossless formats |
