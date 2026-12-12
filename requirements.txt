@@ -1,0 +1,4 @@
+numpy>=1.24
+reedsolo>=1.7
+imageio-ffmpeg>=0.5
+PySide6>=6.6

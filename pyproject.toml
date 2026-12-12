@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data2video"
+version = "1.0.0"
+description = "Turn any file into a video that survives YouTube, and back."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["numpy>=1.24", "reedsolo>=1.7", "imageio-ffmpeg>=0.5", "PySide6>=6.6"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+data2video = "data2video.cli:main"
+
+[project.gui-scripts]
+data2video-app = "data2video.gui:main"
+
+[tool.setuptools]
+packages = ["data2video"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
