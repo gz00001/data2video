@@ -1,4 +1,4 @@
-"""Build dist/Data2Video.exe: one standalone file, Python and ffmpeg included.
+r"""Build dist/Data2Video.exe: one standalone file, Python and ffmpeg included.
 
     .venv\Scripts\pip install pyinstaller
     .venv\Scripts\python packaging\build_exe.py
