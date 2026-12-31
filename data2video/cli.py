@@ -1,4 +1,4 @@
-"""Command line: data2video encode | decode | test | info"""
+"""Command line: data2video encode | decode | verify | test | info"""
 
 from __future__ import annotations
 
@@ -63,9 +63,21 @@ def cmd_decode(a):
     r = decode_video(a.video, a.out_dir or os.path.dirname(os.path.abspath(a.video)), progress=_progress)
     sys.stderr.write("\n")
     print(("Recovered " if r.sha256_ok else "DAMAGED: ") + r.output)
+    _print_report(r)
+    return 0 if r.sha256_ok else 1
+
+
+def _print_report(r):
     print(f"  {r.size:,} bytes, checksum {'matches' if r.sha256_ok else 'DOES NOT MATCH'}")
     print(f"  frames read {r.frames_read:,}/{r.frames_expected:,}, missing {r.frames_missing:,}, duplicates {r.duplicate_frames:,}")
     print(f"  bytes repaired {r.bytes_repaired:,}, blocks beyond repair {r.codewords_failed:,} of {r.codewords:,}")
+
+
+def cmd_verify(a):
+    r = decode_video(a.video, progress=_progress)  # no output folder: nothing is written
+    sys.stderr.write("\n")
+    print(f"OK: {r.name} can be recovered" if r.sha256_ok else f"DAMAGED: {r.name}")
+    _print_report(r)
     return 0 if r.sha256_ok else 1
 
 
@@ -121,6 +133,10 @@ def main(argv=None):
     d.add_argument("video")
     d.add_argument("-o", "--out-dir")
     d.set_defaults(fn=cmd_decode)
+
+    v = sub.add_parser("verify", help="check that a video can be turned back into its file, without saving it")
+    v.add_argument("video")
+    v.set_defaults(fn=cmd_verify)
 
     t = sub.add_parser("test", help="YouTube survival test for a set of settings")
     settings_args(t)

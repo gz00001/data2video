@@ -104,6 +104,7 @@ There's a command line too:
 ```
 python -m data2video encode report.pdf --preset yt-720
 python -m data2video decode report.mp4
+python -m data2video verify report.mp4          # can the file be recovered? Writes nothing
 python -m data2video test --preset yt-4k          # YouTube survival test
 python -m data2video info --preset lossless --file report.pdf
 ```
