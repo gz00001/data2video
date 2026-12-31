@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import reedsolo
 
-from data2video import ffmpeg_io, package
+from data2video import cli, ffmpeg_io, package
 from data2video.codec import decode_video, encode_bytes
 from data2video.layout import Layout, Settings, read_header
 from data2video.rs import RSCode
@@ -163,3 +163,21 @@ def test_8k_header_and_frame():
     h = read_header(Y)
     assert (h.width, h.height, h.frame) == (7680, 4320, 9)
     assert (lay.read_payload(Y, U, V, 9) == payload).all()
+
+
+# ------------------------------------------------------------------ command line
+def test_verify_checks_a_video_without_writing_the_file(tmp, capsys):
+    video = os.path.join(tmp, "v.mkv")
+    encode_bytes("notes.txt", rand(5_000), video, _lossless_cells())
+    assert cli.main(["verify", video]) == 0
+    assert os.listdir(tmp) == ["v.mkv"]
+    out = capsys.readouterr().out
+    assert "OK: notes.txt can be recovered" in out and "5,000 bytes" in out and "checksum matches" in out
+
+
+def test_verify_fails_on_a_video_that_holds_no_file(tmp, capsys):
+    video = os.path.join(tmp, "plain.mp4")
+    _ffmpeg("-f", "lavfi", "-i", "testsrc=size=640x360:rate=10:duration=1", "-pix_fmt", "yuv420p", video)
+    assert cli.main(["verify", video]) == 2
+    assert os.listdir(tmp) == ["plain.mp4"]
+    assert "Error:" in capsys.readouterr().err
