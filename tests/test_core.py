@@ -1,4 +1,5 @@
 import os
+import time
 import subprocess
 
 import numpy as np
@@ -181,3 +182,52 @@ def test_verify_fails_on_a_video_that_holds_no_file(tmp, capsys):
     assert cli.main(["verify", video]) == 2
     assert os.listdir(tmp) == ["plain.mp4"]
     assert "Error:" in capsys.readouterr().err
+
+
+# ------------------------------------------------------------------ desktop app
+@pytest.fixture
+def decode_page(monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    widgets = pytest.importorskip("PySide6.QtWidgets")
+    from data2video import gui
+    app = widgets.QApplication.instance() or widgets.QApplication([])
+    page = gui.DecodePage()
+    yield page, app
+    page.deleteLater()
+
+
+def _finish(page, app):
+    end = time.time() + 60
+    while page.task is not None and time.time() < end:
+        app.processEvents()
+        time.sleep(0.01)
+    assert page.task is None
+
+
+def test_app_check_only_reports_without_saving(tmp, decode_page):
+    page, app = decode_page
+    video = os.path.join(tmp, "v.mkv")
+    encode_bytes("notes.txt", rand(5_000), video, _lossless_cells())
+    assert not page.check_btn.isEnabled()
+    page.set_video(video)
+    page.check_btn.click()
+    assert not page.go.isEnabled() and not page.check_btn.isEnabled()
+    _finish(page, app)
+    assert os.listdir(tmp) == ["v.mkv"]
+    assert page.name.text() == "notes.txt"
+    assert page.chip.text() == "Recoverable"
+    assert "Nothing was saved" in page.detail.text()
+    assert page.reveal_btn.isHidden()
+    assert page.go.isEnabled() and page.check_btn.isEnabled()
+
+
+def test_app_recover_still_saves_the_file(tmp, decode_page):
+    page, app = decode_page
+    video = os.path.join(tmp, "v.mkv")
+    encode_bytes("notes.txt", rand(5_000), video, _lossless_cells())
+    page.set_video(video)
+    page.go.click()
+    _finish(page, app)
+    assert sorted(os.listdir(tmp)) == ["notes.txt", "v.mkv"]
+    assert page.chip.text() == "Exact copy"
+    assert not page.reveal_btn.isHidden()
