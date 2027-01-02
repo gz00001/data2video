@@ -1017,8 +1017,18 @@ class DecodePage(QtWidgets.QWidget):
         self.go = QtWidgets.QPushButton("Recover file")
         self.go.setObjectName("primary")
         self.go.setEnabled(False)
-        self.go.clicked.connect(self.run)
-        left.addWidget(self.go)
+        self.go.clicked.connect(lambda: self.run())
+        actions = QtWidgets.QHBoxLayout()
+        actions.setSpacing(10)
+        actions.addWidget(self.go, 1)
+        self.check_btn = QtWidgets.QPushButton("Check only")
+        self.check_btn.setEnabled(False)
+        self.check_btn.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Expanding)
+        self.check_btn.setToolTip("Reads the whole video and tells you whether the file can be recovered,\n"
+                                  "without saving it.")
+        self.check_btn.clicked.connect(lambda: self.run(check_only=True))
+        actions.addWidget(self.check_btn)
+        left.addLayout(actions)
         pr = QtWidgets.QHBoxLayout()
         self.prog = QtWidgets.QProgressBar()
         self.prog.setTextVisible(False)
@@ -1085,6 +1095,7 @@ class DecodePage(QtWidgets.QWidget):
             detail = human(os.path.getsize(path))
         self.drop.set_path(path, detail)
         self.go.setEnabled(self.task is None)
+        self.check_btn.setEnabled(self.task is None)
         self.status.setText("Ready.")
 
     def choose_dir(self):
@@ -1093,12 +1104,14 @@ class DecodePage(QtWidgets.QWidget):
             self.out_dir = d
             self.out_label.setText(d)
 
-    def run(self):
-        out_dir = self.out_dir or os.path.dirname(os.path.abspath(self.video))
+    def run(self, check_only=False):
+        # No output folder means the decoder writes nothing.
+        out_dir = None if check_only else self.out_dir or os.path.dirname(os.path.abspath(self.video))
         path = self.video
         r = Runner(lambda p, c: decode_video(path, out_dir, progress=p, cancel=c), self)
         self.task = r
         self.go.setEnabled(False)
+        self.check_btn.setEnabled(False)
         self.prog.show()
         self.cancel_btn.show()
         self.prog.setValue(0)
@@ -1108,8 +1121,15 @@ class DecodePage(QtWidgets.QWidget):
         def done(rep):
             self._idle()
             self.last_output = rep.output
-            self.name.setText(os.path.basename(rep.output))
-            if rep.sha256_ok:
+            self.name.setText(rep.name if check_only else os.path.basename(rep.output))
+            if check_only:
+                self.chip.set("Recoverable" if rep.sha256_ok else "Damaged", GOOD if rep.sha256_ok else BAD)
+                self.detail.setText(
+                    f"{human(rep.size)}. The SHA-256 fingerprint matches the original. Nothing was saved."
+                    if rep.sha256_ok else
+                    "This copy can't give back an exact file: the fingerprint doesn't match. Nothing was saved."
+                )
+            elif rep.sha256_ok:
                 self.chip.set("Exact copy", GOOD)
                 self.detail.setText(f"{human(rep.size)}. The SHA-256 fingerprint matches the original.")
             else:
@@ -1128,7 +1148,7 @@ class DecodePage(QtWidgets.QWidget):
                 f"{used * 100:.0f}% of the most damaged block's repair data was needed."
                 if rep.codewords_failed == 0 else "Some blocks had more damage than the repair data could fix."
             )
-            self.reveal_btn.show()
+            self.reveal_btn.setVisible(not check_only)
             self.status.setText("Done.")
 
         def fail(msg):
@@ -1146,6 +1166,7 @@ class DecodePage(QtWidgets.QWidget):
         self.prog.hide()
         self.cancel_btn.hide()
         self.go.setEnabled(bool(self.video))
+        self.check_btn.setEnabled(bool(self.video))
 
 
 # ---------------------------------------------------------------------- window

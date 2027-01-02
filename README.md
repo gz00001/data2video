@@ -9,7 +9,7 @@ A rebuild of [bfaure/Data2Video](https://github.com/bfaure/Data2Video), which tu
 ## What it does
 
 - **File → Video.** Pick a file, pick a preset or tune the settings, and save a video.
-- **Video → File.** Drop in the video (the one you made, or a copy downloaded back from YouTube) and get the file back. A SHA-256 fingerprint confirms it's byte-for-byte identical.
+- **Video → File.** Drop in the video (the one you made, or a copy downloaded back from YouTube) and get the file back. A SHA-256 fingerprint confirms it's byte-for-byte identical. **Check only** does the same read and tells you whether the file can be recovered, without saving it.
 - **Efficiency bar.** Shows how many bytes of your file fit in each byte of video, measured by actually encoding sample frames with your settings, plus the video's length and size before you commit.
 - **YouTube survival test.** Encodes two seconds of sample data, squeezes it under YouTube's bitrate ceiling, decodes it, and tells you how much of the repair budget the damage used.
 
